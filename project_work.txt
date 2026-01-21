@@ -1,0 +1,2 @@
+In this project we will implement a chat system in which It will take customers problems:
+Problem is passed through BERT (sentiment-analysis) if it is solvable then we use GPT to text else human agent will join the chat

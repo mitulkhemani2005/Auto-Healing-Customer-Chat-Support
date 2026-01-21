@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Customer Support</title>
+  <style>
+    body { font-family: Arial; max-width: 750px; margin: auto; }
+    input, button, select { width: 100%; padding: 8px; margin: 6px 0; }
+    #chat { border: 1px solid #ccc; height: 320px; overflow-y: auto; padding: 10px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<h2>Customer Support</h2>
+
+<!-- PROBLEM FORM -->
+<h4>Submit Problem</h4>
+<input id="name" placeholder="Name">
+<input id="contact" placeholder="Contact">
+<input id="email" placeholder="Email">
+<input id="problem" placeholder="Describe your problem">
+<button onclick="submitProblem()">Submit</button>
+
+<hr>
+
+<!-- CHAT -->
+<h4>Chat</h4>
+<div id="chat"></div>
+
+<input id="message" placeholder="Type message">
+<button onclick="sendMessage()">Send</button>
+<button onclick="endChat()">End Chat</button>
+
+<hr>
+
+<!-- FEEDBACK -->
+<div id="feedback" class="hidden">
+  <h4>Feedback</h4>
+  <select id="stars">
+    <option value="">Select Rating</option>
+    <option value="1">⭐</option>
+    <option value="2">⭐⭐</option>
+    <option value="3">⭐⭐⭐</option>
+    <option value="4">⭐⭐⭐⭐</option>
+    <option value="5">⭐⭐⭐⭐⭐</option>
+  </select>
+  <button onclick="submitFeedback()">Submit Feedback</button>
+</div>
+
+<script>
+let socket = null;
+let customerProblem = "";
+
+function log(msg) {
+  const chat = document.getElementById("chat");
+  chat.innerHTML += `<div>${msg}</div>`;
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function submitProblem() {
+  customerProblem = document.getElementById("problem").value;
+
+  const payload = {
+    name: document.getElementById("name").value,
+    contact: document.getElementById("contact").value,
+    email: document.getElementById("email").value,
+    problem: customerProblem
+  };
+
+  const res = await fetch("http://localhost:8000/customer_problem", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  const data = await res.json();
+  log("System: " + data.message);
+
+  if (data.message.includes("prediction made is 1")) {
+    socket = new WebSocket("ws://localhost:8000/ws/gpt");
+  } else {
+    socket = new WebSocket("ws://localhost:8000/ws/customer");
+  }
+
+  socket.onopen = () => log("Connected");
+  socket.onmessage = e => log(e.data);
+}
+
+function sendMessage() {
+  if (!socket) return alert("Submit problem first");
+  const msg = document.getElementById("message").value;
+  socket.send(msg);
+  log("You: " + msg);
+  document.getElementById("message").value = "";
+}
+
+function endChat() {
+  if (socket) socket.close();
+  log("Chat ended");
+  document.getElementById("feedback").classList.remove("hidden");
+}
+
+async function submitFeedback() {
+  const stars = document.getElementById("stars").value;
+  if (!stars) return alert("Please select rating");
+
+  await fetch("http://localhost:8000/customer_feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      OVERALL_STAR: parseInt(stars),
+      PROBLEM: customerProblem
+    })
+  });
+
+  alert("Feedback submitted. Thank you!");
+  location.reload();
+}
+</script>
+
+</body>
+</html>

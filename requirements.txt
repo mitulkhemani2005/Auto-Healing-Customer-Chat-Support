@@ -1,0 +1,20 @@
+# Libraries installation File 
+
+# FastAPI Endpoints required libraries
+fastapi
+uvicorn
+pydantic
+
+# General Libraries
+pandas
+numpy
+datasets
+
+# Transformers Libraries
+Transformers
+
+# Deep Learning Framework
+Torch
+
+# Model Training Libraries
+scikit-learn

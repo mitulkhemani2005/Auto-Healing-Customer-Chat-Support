@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Customer Chat</title>
+</head>
+<body>
+    <h2>Customer Chat</h2>
+
+    <input id="message" placeholder="Type message" />
+    <button onclick="sendMessage()">Send</button>
+
+    <pre id="chat"></pre>
+
+    <script>
+        const chatBox = document.getElementById("chat");
+        const ws = new WebSocket("ws://localhost:8000/ws/customer");
+
+        ws.onmessage = (event) => {
+            chatBox.textContent += event.data + "\n";
+        };
+
+        function sendMessage() {
+            const msg = document.getElementById("message").value;
+            ws.send(msg);
+            chatBox.textContent += "You: " + msg + "\n";
+            document.getElementById("message").value = "";
+        }
+    </script>
+</body>
+</html>
