@@ -1,77 +1,325 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Agent Console</title>
-  <style>
-    body { font-family: Arial; max-width: 750px; margin: auto; }
-    input, button { width: 100%; padding: 8px; margin: 6px 0; }
-    #chat { border: 1px solid #ccc; height: 320px; overflow-y: auto; padding: 10px; }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Console - Auto-Healing Support Service</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="static/css/style.css">
 </head>
 <body>
 
-<h2>Agent Console</h2>
+  <!-- Top Header Navigation -->
+  <header class="header-bar">
+    <a href="/" class="brand-logo">
+      <div class="brand-icon" style="background: linear-gradient(135deg, var(--accent-purple), var(--primary));">👨‍💻</div>
+      <div>
+        <div class="brand-title">Agent Control Room</div>
+        <div class="brand-subtitle">Escalation & Knowledge Management</div>
+      </div>
+    </a>
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <a href="/customer" class="btn btn-secondary btn-sm" style="text-decoration: none;">👤 Customer View</a>
+      <div class="status-badge" id="agent-status-badge">
+        <span class="pulse-dot offline" id="agent-status-dot"></span>
+        <span id="agent-status-text">Offline</span>
+      </div>
+    </div>
+  </header>
 
-<button onclick="connectAgent()">Go Online</button>
+  <!-- Main Workspace Grid -->
+  <main class="main-container">
+    
+    <div class="grid-2">
+      
+      <!-- LEFT COLUMN: Live Chat Console -->
+      <div class="glass-card" style="display: flex; flex-direction: column;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+          <div>
+            <h3>Live Escalated Session</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">Real-time bidirectional chat with customer</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button id="toggle-online-btn" onclick="toggleOnline()" class="btn btn-success btn-sm">
+              <span>🟢 Go Online</span>
+            </button>
+            <button onclick="forceAgentMode()" class="btn btn-secondary btn-sm" title="Force agent mode on backend">
+              ⚡ Force Agent
+            </button>
+          </div>
+        </div>
 
-<hr>
+        <!-- Chat Area -->
+        <div class="chat-container">
+          <div class="chat-header">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span class="pulse-dot offline" id="chat-header-dot"></span>
+              <span id="chat-channel-label" style="font-size: 0.85rem; color: var(--text-muted);">Agent Disconnected</span>
+            </div>
+            <button onclick="endSession()" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 0.2rem 0.6rem;">End</button>
+          </div>
 
-<div id="chat"></div>
+          <div id="agent-chat-body" class="chat-body">
+            <div class="chat-bubble-wrapper system">
+              <div class="chat-meta">System</div>
+              <div class="chat-bubble">Click "Go Online" to receive incoming customer escalation chats.</div>
+            </div>
+          </div>
 
-<input id="message" placeholder="Type reply">
-<button onclick="sendMessage()">Send</button>
-<button onclick="endChat()">End Chat</button>
+          <div class="chat-footer">
+            <input id="agent-message-input" class="chat-input" placeholder="Type reply to customer..." onkeypress="if(event.key==='Enter') sendAgentMessage();" disabled>
+            <button id="send-btn" onclick="sendAgentMessage()" class="btn btn-primary" disabled>Send</button>
+          </div>
+        </div>
 
-<hr>
+        <!-- Canned Quick Responses -->
+        <div style="margin-top: 1rem;">
+          <label class="form-label" style="font-size: 0.8rem;">Quick Reply Templates:</label>
+          <div class="chip-container">
+            <span class="chip" onclick="insertCanned('Hello! I am here to assist you with your request.')">👋 Hello! How can I help?</span>
+            <span class="chip" onclick="insertCanned('Could you please share your registered order ID or email?')">🔍 Ask Order ID</span>
+            <span class="chip" onclick="insertCanned('I have updated your details in our system. Everything should work now.')">✅ Fixed Details</span>
+            <span class="chip" onclick="insertCanned('Thank you for waiting, I am checking this with our technical team.')">⏳ Investigating</span>
+          </div>
+        </div>
+      </div>
 
-<h4>Agent Feedback</h4>
-<input id="problem" placeholder="Problem">
-<input id="problem_type" placeholder="Problem Type">
-<input id="solution" placeholder="Solution">
-<button onclick="submitAgentFeedback()">Submit Feedback</button>
+      <!-- RIGHT COLUMN: Auto-Healing Knowledge Feedback -->
+      <div class="glass-card">
+        <div style="margin-bottom: 1.25rem;">
+          <h3>🧠 System Auto-Healing Feedback</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">
+            Log resolved queries here to automatically enrich the RAG knowledge base & train the BERT classifier.
+          </p>
+        </div>
 
-<script>
-let socket = null;
+        <form id="agent-feedback-form" onsubmit="event.preventDefault(); submitAgentFeedback();">
+          <div class="form-group">
+            <label class="form-label" for="agent-problem">Customer Problem Summary</label>
+            <textarea id="agent-problem" class="form-control" rows="2" placeholder="e.g. Customer unable to reset password via email link" required></textarea>
+          </div>
 
-function log(msg) {
-  const chat = document.getElementById("chat");
-  chat.innerHTML += `<div>${msg}</div>`;
-  chat.scrollTop = chat.scrollHeight;
-}
+          <div class="form-group">
+            <label class="form-label" for="agent-problem-type">Problem Category / Type</label>
+            <input id="agent-problem-type" class="form-control" placeholder="e.g. Authentication, Billing, Network, Refund" required>
+          </div>
 
-function connectAgent() {
-  socket = new WebSocket("ws://localhost:8000/ws/agent");
-  socket.onopen = () => log("Agent online");
-  socket.onmessage = e => log(e.data);
-}
+          <div class="form-group">
+            <label class="form-label" for="agent-solution">Verified Solution Provided</label>
+            <textarea id="agent-solution" class="form-control" rows="4" placeholder="e.g. Sent direct token reset link and cleared active user session cache" required></textarea>
+          </div>
 
-function sendMessage() {
-  if (!socket) return alert("Agent not connected");
-  const msg = document.getElementById("message").value;
-  socket.send(msg);
-  log("Agent: " + msg);
-  document.getElementById("message").value = "";
-}
+          <button type="submit" class="btn btn-primary btn-block">
+            <span>💾 Save Knowledge to Auto-Healing DB</span>
+          </button>
+        </form>
 
-function endChat() {
-  if (socket) socket.close();
-  log("Chat ended");
-}
+        <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(255, 255, 255, 0.03); border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+          <div style="font-size: 0.85rem; font-weight: 600; color: var(--accent-cyan); margin-bottom: 0.4rem;">
+            🔄 Continuous Learning Pipeline
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-muted);">
+            Submitting agent solutions inserts structured data into <code>data.db</code>. When AI models re-train, future customer issues matching this pattern will automatically auto-heal!
+          </p>
+        </div>
+      </div>
 
-async function submitAgentFeedback() {
-  await fetch("http://localhost:8000/agent/agent_feedback", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      PROBLEM: document.getElementById("problem").value,
-      PROBLEM_TYPE: document.getElementById("problem_type").value,
-      SOLUTION: document.getElementById("solution").value
-    })
-  });
+    </div>
 
-  alert("Agent feedback submitted");
-}
-</script>
+  </main>
 
+  <script>
+    let socket = null;
+    let isOnline = false;
+
+    function getApiHost() {
+      if (window.location.protocol.startsWith('http')) {
+        return window.location.origin;
+      }
+      return "http://localhost:8000";
+    }
+
+    function getWsHost() {
+      if (window.location.protocol.startsWith('http')) {
+        const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        return `${wsProto}//${window.location.host}`;
+      }
+      return "ws://localhost:8000";
+    }
+
+    function logAgentMessage(sender, text, type = 'system') {
+      const chatBody = document.getElementById("agent-chat-body");
+      const wrapper = document.createElement("div");
+      wrapper.className = `chat-bubble-wrapper ${type}`;
+
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      wrapper.innerHTML = `
+        <div class="chat-meta">
+          <span>${sender}</span> • <span>${now}</span>
+        </div>
+        <div class="chat-bubble">${escapeHtml(text)}</div>
+      `;
+
+      chatBody.appendChild(wrapper);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function toggleOnline() {
+      if (isOnline) {
+        // Go Offline
+        if (socket) socket.close();
+        try {
+          await fetch(`${getApiHost()}/agent/offline`, { method: "PUT" });
+        } catch (e) {}
+        
+        isOnline = false;
+        updateAgentUI(false);
+        logAgentMessage("System", "Agent went offline.", "system");
+      } else {
+        // Go Online
+        try {
+          await fetch(`${getApiHost()}/agent/online`, { method: "PUT" });
+          const wsUrl = `${getWsHost()}/ws/agent`;
+          socket = new WebSocket(wsUrl);
+
+          socket.onopen = () => {
+            isOnline = true;
+            updateAgentUI(true);
+            logAgentMessage("System", "Agent is online and listening on WebSocket endpoint.", "system");
+          };
+
+          socket.onmessage = (e) => {
+            let msg = e.data;
+            if (msg.startsWith("Customer: ")) {
+              msg = msg.substring(10);
+            }
+            logAgentMessage("Customer", msg, "user");
+            // Auto-fill problem description field if empty
+            const problemInput = document.getElementById("agent-problem");
+            if (!problemInput.value) {
+              problemInput.value = msg;
+            }
+          };
+
+          socket.onclose = () => {
+            isOnline = false;
+            updateAgentUI(false);
+            logAgentMessage("System", "WebSocket connection closed.", "system");
+          };
+
+          socket.onerror = (err) => {
+            logAgentMessage("System", "WebSocket error occurred.", "system");
+          };
+        } catch (err) {
+          alert("Failed to connect to backend server. Make sure FastAPI server is running at " + getApiHost());
+        }
+      }
+    }
+
+    function updateAgentUI(online) {
+      const btn = document.getElementById("toggle-online-btn");
+      const badgeDot = document.getElementById("agent-status-dot");
+      const badgeText = document.getElementById("agent-status-text");
+      const headerDot = document.getElementById("chat-header-dot");
+      const channelLabel = document.getElementById("chat-channel-label");
+      const msgInput = document.getElementById("agent-message-input");
+      const sendBtn = document.getElementById("send-btn");
+
+      if (online) {
+        btn.className = "btn btn-danger btn-sm";
+        btn.innerHTML = "<span>🔴 Go Offline</span>";
+        badgeDot.className = "pulse-dot online";
+        badgeText.textContent = "Online";
+        headerDot.className = "pulse-dot online";
+        channelLabel.textContent = "Connected to Customer Queue";
+        msgInput.disabled = false;
+        sendBtn.disabled = false;
+      } else {
+        btn.className = "btn btn-success btn-sm";
+        btn.innerHTML = "<span>🟢 Go Online</span>";
+        badgeDot.className = "pulse-dot offline";
+        badgeText.textContent = "Offline";
+        headerDot.className = "pulse-dot offline";
+        channelLabel.textContent = "Agent Disconnected";
+        msgInput.disabled = true;
+        sendBtn.disabled = true;
+      }
+    }
+
+    function sendAgentMessage() {
+      const input = document.getElementById("agent-message-input");
+      const msg = input.value.trim();
+
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        alert("Agent is not online.");
+        return;
+      }
+
+      if (!msg) return;
+
+      socket.send(msg);
+      logAgentMessage("Agent (You)", msg, "agent");
+      input.value = "";
+    }
+
+    function endSession() {
+      if (socket) socket.close();
+      logAgentMessage("System", "Session ended by agent.", "system");
+    }
+
+    function insertCanned(text) {
+      const input = document.getElementById("agent-message-input");
+      input.value = text;
+      input.focus();
+    }
+
+    async function forceAgentMode() {
+      try {
+        const res = await fetch(`${getApiHost()}/force_agent`, { method: "POST" });
+        const data = await res.json();
+        alert("Agent Mode Forced: " + data.message);
+      } catch (err) {
+        alert("Failed to force agent mode.");
+      }
+    }
+
+    async function submitAgentFeedback() {
+      const problem = document.getElementById("agent-problem").value.trim();
+      const problem_type = document.getElementById("agent-problem-type").value.trim();
+      const solution = document.getElementById("agent-solution").value.trim();
+
+      if (!problem || !problem_type || !solution) {
+        alert("Please complete all feedback fields.");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${getApiHost()}/agent/agent_feedback`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            PROBLEM: problem,
+            PROBLEM_TYPE: problem_type,
+            SOLUTION: solution
+          })
+        });
+
+        const data = await res.json();
+        alert("Success! Solution stored in SQLite auto-healing database.");
+        
+        // Reset form
+        document.getElementById("agent-problem").value = "";
+        document.getElementById("agent-problem-type").value = "";
+        document.getElementById("agent-solution").value = "";
+      } catch (err) {
+        alert("Failed to submit feedback to backend.");
+      }
+    }
+  </script>
 </body>
 </html>

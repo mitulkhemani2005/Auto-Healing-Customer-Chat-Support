@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto-Healing Customer Support Service Portal</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header class="header-bar">
+    <a href="/" class="brand-logo">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <div class="brand-title">AutoShield AI</div>
+        <div class="brand-subtitle">Autonomous Customer Service Hub</div>
+      </div>
+    </a>
+    <div class="status-badge" id="system-status">
+      <span class="pulse-dot online" id="status-dot"></span>
+      <span id="status-text">Backend Active</span>
+    </div>
+  </header>
+
+  <!-- Main Hero & Launcher -->
+  <main class="main-container">
+    
+    <div style="text-align: center; margin: 2rem 0 3rem 0;">
+      <h1 style="font-size: 2.75rem; margin-bottom: 0.75rem; background: linear-gradient(90deg, #ffffff, #c7d2fe, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        Auto-Healing Customer Support Engine
+      </h1>
+      <p style="font-size: 1.1rem; color: var(--text-muted); max-width: 650px; margin: 0 auto;">
+        Intelligent triage powered by BERT & Fine-tuned Llama + RAG. Automatically resolves common customer issues or seamlessly escalates to live agents.
+      </p>
+    </div>
+
+    <!-- Application Launcher Grid -->
+    <div class="grid-3">
+      
+      <!-- Customer Portal Launcher -->
+      <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div style="font-size: 2.5rem; margin-bottom: 1rem;">👤</div>
+          <h3>Customer Support Portal</h3>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">
+            Customer-facing chat widget. Submit a problem description for instant BERT AI triage, live chat, and feedback rating.
+          </p>
+        </div>
+        <div style="margin-top: 2rem;">
+          <a href="customer.html" class="btn btn-primary btn-block">
+            <span>Launch Customer Chat 🚀</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Agent Console Launcher -->
+      <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div style="font-size: 2.5rem; margin-bottom: 1rem;">👨‍💻</div>
+          <h3>Agent Control Room</h3>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">
+            Live console for human support specialists. Handle escalated customer chats and feed solutions back into the AI auto-healing database.
+          </p>
+        </div>
+        <div style="margin-top: 2rem;">
+          <a href="agent.html" class="btn btn-secondary btn-block" style="border-color: var(--accent-purple);">
+            <span>Open Agent Console ⚡</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- AI & System Diagnostics Card -->
+      <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div style="font-size: 2.5rem; margin-bottom: 1rem;">⚙️</div>
+          <h3>System AI Operations</h3>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">
+            Trigger model re-training and RAG database indexing directly from the FastAPI backend.
+          </p>
+        </div>
+
+        <div style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.6rem;">
+          <button onclick="trainBert()" class="btn btn-secondary btn-sm btn-block">
+            <span>Re-Train BERT Classifier</span>
+          </button>
+          <button onclick="initRag()" class="btn btn-secondary btn-sm btn-block">
+            <span>Build RAG Index</span>
+          </button>
+          <button onclick="insertRagData()" class="btn btn-secondary btn-sm btn-block">
+            <span>Insert Data into RAG</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Technology & Architecture Feature Overview -->
+    <div class="glass-card" style="margin-top: 3rem;">
+      <h3 style="margin-bottom: 1rem;">System Workflow Architecture</h3>
+      <div class="grid-3">
+        <div style="padding: 1rem; background: rgba(255, 255, 255, 0.02); border-radius: var(--radius-md);">
+          <div style="font-size: 1.25rem; font-weight: 600; color: var(--accent-cyan); margin-bottom: 0.25rem;">1. BERT Triage</div>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">
+            Incoming problem statements are evaluated by fine-tuned BERT transformer model to predict AI solvability.
+          </p>
+        </div>
+        <div style="padding: 1rem; background: rgba(255, 255, 255, 0.02); border-radius: var(--radius-md);">
+          <div style="font-size: 1.25rem; font-weight: 600; color: var(--primary); margin-bottom: 0.25rem;">2. Llama + RAG Auto-Heal</div>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">
+            Solvable queries route to Llama LLM augmented with Chroma vector RAG knowledge base for automated resolution.
+          </p>
+        </div>
+        <div style="padding: 1rem; background: rgba(255, 255, 255, 0.02); border-radius: var(--radius-md);">
+          <div style="font-size: 1.25rem; font-weight: 600; color: var(--accent-purple); margin-bottom: 0.25rem;">3. Agent Escalation & Learning</div>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">
+            Unresolved queries route to live agents. Agent solutions feed into SQLite to continuously improve auto-healing.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    function getApiHost() {
+      if (window.location.protocol.startsWith('http')) {
+        return window.location.origin;
+      }
+      return "http://localhost:8000";
+    }
+
+    async function checkBackend() {
+      try {
+        const res = await fetch(`${getApiHost()}/`);
+        const data = await res.json();
+        if (data.message) {
+          document.getElementById("status-dot").className = "pulse-dot online";
+          document.getElementById("status-text").textContent = "Backend Active";
+        }
+      } catch (err) {
+        document.getElementById("status-dot").className = "pulse-dot offline";
+        document.getElementById("status-text").textContent = "Backend Unreachable";
+      }
+    }
+
+    async function trainBert() {
+      if (!confirm("Are you sure you want to trigger BERT model re-training?")) return;
+      alert("Triggering BERT training endpoint...");
+      try {
+        const res = await fetch(`${getApiHost()}/train_bert`, { method: "PUT" });
+        const data = await res.json();
+        alert("BERT Training Result: " + data.message);
+      } catch (err) {
+        alert("Error invoking /train_bert: " + err);
+      }
+    }
+
+    async function initRag() {
+      try {
+        const res = await fetch(`${getApiHost()}/rag_create`);
+        const data = await res.json();
+        alert("RAG Index Creation: " + JSON.stringify(data));
+      } catch (err) {
+        alert("Error invoking /rag_create: " + err);
+      }
+    }
+
+    async function insertRagData() {
+      try {
+        const res = await fetch(`${getApiHost()}/rag_insert`);
+        const data = await res.json();
+        alert("RAG Data Insertion: " + JSON.stringify(data));
+      } catch (err) {
+        alert("Error invoking /rag_insert: " + err);
+      }
+    }
+
+    checkBackend();
+  </script>
+</body>
+</html>

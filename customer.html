@@ -1,122 +1,427 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Customer Support</title>
-  <style>
-    body { font-family: Arial; max-width: 750px; margin: auto; }
-    input, button, select { width: 100%; padding: 8px; margin: 6px 0; }
-    #chat { border: 1px solid #ccc; height: 320px; overflow-y: auto; padding: 10px; }
-    .hidden { display: none; }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Portal - Auto-Healing Support Service</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="static/css/style.css">
 </head>
 <body>
 
-<h2>Customer Support</h2>
+  <!-- Top Header Navigation -->
+  <header class="header-bar">
+    <a href="/" class="brand-logo">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <div class="brand-title">AutoShield AI</div>
+        <div class="brand-subtitle">Smart Customer Support</div>
+      </div>
+    </a>
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <a href="/agent" class="btn btn-secondary btn-sm" style="text-decoration: none;">👨‍💻 Agent Console</a>
+      <div class="status-badge" id="backend-status">
+        <span class="pulse-dot online" id="status-dot"></span>
+        <span id="status-text">System Ready</span>
+      </div>
+    </div>
+  </header>
 
-<!-- PROBLEM FORM -->
-<h4>Submit Problem</h4>
-<input id="name" placeholder="Name">
-<input id="contact" placeholder="Contact">
-<input id="email" placeholder="Email">
-<input id="problem" placeholder="Describe your problem">
-<button onclick="submitProblem()">Submit</button>
+  <!-- Main Workspace -->
+  <main class="main-container">
+    
+    <!-- Wizard Progress Tracker -->
+    <div class="wizard-steps">
+      <div class="wizard-step active" id="step1-indicator">
+        <div class="step-number">1</div>
+        <div class="step-title">Describe Problem</div>
+      </div>
+      <div class="wizard-step" id="step2-indicator">
+        <div class="step-number">2</div>
+        <div class="step-title">Live AI / Agent Chat</div>
+      </div>
+      <div class="wizard-step" id="step3-indicator">
+        <div class="step-number">3</div>
+        <div class="step-title">Resolution & Feedback</div>
+      </div>
+    </div>
 
-<hr>
+    <!-- STEP 1: Problem Submission Card -->
+    <div id="section-submit" class="glass-card" style="max-width: 680px; margin: 0 auto;">
+      <div style="margin-bottom: 1.5rem; text-align: center;">
+        <h2>How can we help you today?</h2>
+        <p style="color: var(--text-muted); margin-top: 0.25rem;">
+          Our BERT AI classifier automatically triages your issue to resolve it instantly or connect you with a live agent.
+        </p>
+      </div>
 
-<!-- CHAT -->
-<h4>Chat</h4>
-<div id="chat"></div>
+      <form id="problem-form" onsubmit="event.preventDefault(); submitProblem();">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="name">Your Name</label>
+            <input id="name" class="form-control" placeholder="e.g. Sarah Connor" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="contact">Contact Number</label>
+            <input id="contact" class="form-control" placeholder="e.g. +1 555-0192" required>
+          </div>
+        </div>
 
-<input id="message" placeholder="Type message">
-<button onclick="sendMessage()">Send</button>
-<button onclick="endChat()">End Chat</button>
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input id="email" type="email" class="form-control" placeholder="e.g. sarah@example.com" required>
+        </div>
 
-<hr>
+        <div class="form-group">
+          <label class="form-label" for="problem">Describe Your Issue</label>
+          <textarea id="problem" class="form-control" rows="4" placeholder="Explain the problem in detail (e.g. I cannot login to my account or update my billing details...)" required></textarea>
+        </div>
 
-<!-- FEEDBACK -->
-<div id="feedback" class="hidden">
-  <h4>Feedback</h4>
-  <select id="stars">
-    <option value="">Select Rating</option>
-    <option value="1">⭐</option>
-    <option value="2">⭐⭐</option>
-    <option value="3">⭐⭐⭐</option>
-    <option value="4">⭐⭐⭐⭐</option>
-    <option value="5">⭐⭐⭐⭐⭐</option>
-  </select>
-  <button onclick="submitFeedback()">Submit Feedback</button>
-</div>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">
+          <span>🚀 Initiate Support Session</span>
+        </button>
+      </form>
+    </div>
 
-<script>
-let socket = null;
-let customerProblem = "";
+    <!-- STEP 2: Live Chat Interface -->
+    <div id="section-chat" class="glass-card hidden">
+      <!-- AI Triage Result Banner -->
+      <div id="triage-banner" class="triage-banner gpt">
+        <div class="triage-icon" id="triage-icon">🤖</div>
+        <div style="flex: 1;">
+          <h4 id="triage-title" style="margin-bottom: 0.2rem;">AutoShield AI Auto-Healing Active</h4>
+          <p id="triage-desc" style="font-size: 0.875rem; color: var(--text-muted);">
+            Fine-tuned Llama + RAG Knowledge Base is assisting your query.
+          </p>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button id="switch-agent-btn" onclick="switchToHumanAgent()" class="btn btn-secondary btn-sm" style="border-color: var(--accent-purple); color: #f3e8ff;">
+            👨‍💻 Connect to Human Agent
+          </button>
+          <button onclick="endChat()" class="btn btn-danger btn-sm">End Chat & Rate</button>
+        </div>
+      </div>
 
-function log(msg) {
-  const chat = document.getElementById("chat");
-  chat.innerHTML += `<div>${msg}</div>`;
-  chat.scrollTop = chat.scrollHeight;
-}
+      <!-- Main Chat UI Container -->
+      <div class="chat-container">
+        <div class="chat-header">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div class="pulse-dot online"></div>
+            <strong id="chat-mode-label">Connected to AI Assistant</strong>
+          </div>
+          <span style="font-size: 0.8rem; color: var(--text-dim);" id="chat-time-started"></span>
+        </div>
 
-async function submitProblem() {
-  customerProblem = document.getElementById("problem").value;
+        <div id="chat-body" class="chat-body">
+          <div class="chat-bubble-wrapper system">
+            <div class="chat-meta">System</div>
+            <div class="chat-bubble">Submitting details and establishing secure WebSocket channel...</div>
+          </div>
+        </div>
 
-  const payload = {
-    name: document.getElementById("name").value,
-    contact: document.getElementById("contact").value,
-    email: document.getElementById("email").value,
-    problem: customerProblem
-  };
+        <div class="chat-footer">
+          <input id="message-input" class="chat-input" placeholder="Type your message here..." onkeypress="if(event.key === 'Enter') sendMessage();">
+          <button onclick="sendMessage()" class="btn btn-primary">Send</button>
+        </div>
+      </div>
+    </div>
 
-  const res = await fetch("http://localhost:8000/customer_problem", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
+  </main>
 
-  const data = await res.json();
-  log("System: " + data.message);
+  <!-- STEP 3: Feedback Modal -->
+  <div id="feedback-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div style="text-align: center;">
+        <div style="font-size: 3rem; margin-bottom: 0.5rem;">⭐</div>
+        <h2>Support Session Ended</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+          How satisfied were you with the response and auto-healing service?
+        </p>
+      </div>
 
-  if (data.message.includes("prediction made is 1")) {
-    socket = new WebSocket("ws://localhost:8000/ws/gpt");
-  } else {
-    socket = new WebSocket("ws://localhost:8000/ws/customer");
-  }
+      <div class="star-rating">
+        <button type="button" class="star-btn" data-value="1" onclick="setRating(1)">⭐</button>
+        <button type="button" class="star-btn" data-value="2" onclick="setRating(2)">⭐</button>
+        <button type="button" class="star-btn" data-value="3" onclick="setRating(3)">⭐</button>
+        <button type="button" class="star-btn" data-value="4" onclick="setRating(4)">⭐</button>
+        <button type="button" class="star-btn" data-value="5" onclick="setRating(5)">⭐</button>
+      </div>
 
-  socket.onopen = () => log("Connected");
-  socket.onmessage = e => log(e.data);
-}
+      <input type="hidden" id="selected-stars" value="5">
 
-function sendMessage() {
-  if (!socket) return alert("Submit problem first");
-  const msg = document.getElementById("message").value;
-  socket.send(msg);
-  log("You: " + msg);
-  document.getElementById("message").value = "";
-}
+      <button onclick="submitFeedback()" class="btn btn-success btn-block">
+        Submit Rating & Finish
+      </button>
+    </div>
+  </div>
 
-function endChat() {
-  if (socket) socket.close();
-  log("Chat ended");
-  document.getElementById("feedback").classList.remove("hidden");
-}
+  <script>
+    let socket = null;
+    let customerProblem = "";
+    let selectedRating = 5;
 
-async function submitFeedback() {
-  const stars = document.getElementById("stars").value;
-  if (!stars) return alert("Please select rating");
+    // Helper to resolve host URL (works when served via FastAPI or opened as local file)
+    function getApiHost() {
+      if (window.location.protocol.startsWith('http')) {
+        return window.location.origin;
+      }
+      return "http://localhost:8000";
+    }
 
-  await fetch("http://localhost:8000/customer_feedback", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      OVERALL_STAR: parseInt(stars),
-      PROBLEM: customerProblem
-    })
-  });
+    function getWsHost() {
+      if (window.location.protocol.startsWith('http')) {
+        const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        return `${wsProto}//${window.location.host}`;
+      }
+      return "ws://localhost:8000";
+    }
 
-  alert("Feedback submitted. Thank you!");
-  location.reload();
-}
-</script>
+    function logMessage(sender, text, type = 'system') {
+      const chatBody = document.getElementById("chat-body");
+      const wrapper = document.createElement("div");
+      wrapper.className = `chat-bubble-wrapper ${type}`;
 
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      wrapper.innerHTML = `
+        <div class="chat-meta">
+          <span>${sender}</span> • <span>${now}</span>
+        </div>
+        <div class="chat-bubble">${formatMessageContent(text)}</div>
+      `;
+
+      chatBody.appendChild(wrapper);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function formatMessageContent(text) {
+      if (!text) return "";
+      
+      // Remove any lingering asterisks
+      let cleaned = text.replace(/\*\*/g, "").replace(/\*/g, "");
+
+      // Escape HTML
+      let safeText = cleaned
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      // Replace line breaks with HTML line breaks
+      let formatted = safeText.replace(/\n/g, "<br>");
+
+      // Format section headings like "Possible Causes:", "Troubleshooting Steps:", "Next Steps:"
+      formatted = formatted.replace(/([A-Z][A-Za-z0-9\s]{2,30}:)/g, '<div style="font-weight: 700; color: #60a5fa; margin-top: 0.75rem; margin-bottom: 0.25rem;">$1</div>');
+
+      // Highlight numbered list items cleanly (e.g. 1. 2. 3.)
+      formatted = formatted.replace(/(\d+\.\s+)/g, '<span style="color: #38bdf8; font-weight: 600; margin-right: 0.2rem;">$1</span>');
+
+      return formatted;
+    }
+
+    async function submitProblem() {
+      const name = document.getElementById("name").value.trim();
+      const contact = document.getElementById("contact").value.trim();
+      const email = document.getElementById("email").value.trim();
+      customerProblem = document.getElementById("problem").value.trim();
+
+      if (!name || !contact || !email || !customerProblem) {
+        alert("Please complete all form fields.");
+        return;
+      }
+
+      const payload = { name, contact, email, problem: customerProblem };
+
+      try {
+        const res = await fetch(`${getApiHost()}/customer_problem`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        // Update Wizard View
+        document.getElementById("section-submit").classList.add("hidden");
+        document.getElementById("section-chat").classList.remove("hidden");
+        document.getElementById("step1-indicator").classList.remove("active");
+        document.getElementById("step1-indicator").classList.add("completed");
+        document.getElementById("step2-indicator").classList.add("active");
+
+        const wsBase = getWsHost();
+        const triageBanner = document.getElementById("triage-banner");
+        const triageIcon = document.getElementById("triage-icon");
+        const triageTitle = document.getElementById("triage-title");
+        const triageDesc = document.getElementById("triage-desc");
+        const modeLabel = document.getElementById("chat-mode-label");
+
+        const switchAgentBtn = document.getElementById("switch-agent-btn");
+
+        if (data.message && data.message.includes("prediction made is 1")) {
+          socket = new WebSocket(`${wsBase}/ws/gpt`);
+          triageBanner.className = "triage-banner gpt";
+          triageIcon.textContent = "🤖";
+          triageTitle.textContent = "AutoShield AI Auto-Healing Active";
+          triageDesc.textContent = "BERT AI predicted high solvability. AutoShield AI + RAG is active.";
+          modeLabel.textContent = "Connected to AutoShield AI Assistant";
+          if (switchAgentBtn) switchAgentBtn.classList.remove("hidden");
+        } else {
+          socket = new WebSocket(`${wsBase}/ws/customer`);
+          triageBanner.className = "triage-banner agent";
+          triageIcon.textContent = "👨‍💻";
+          triageTitle.textContent = "Escalated to Support Agent";
+          triageDesc.textContent = "Connecting you directly with an online human support specialist.";
+          modeLabel.textContent = "Connecting to Human Agent...";
+          if (switchAgentBtn) switchAgentBtn.classList.add("hidden");
+        }
+
+        socket.onopen = () => {
+          logMessage("System", "WebSocket connection successfully opened.", "system");
+          document.getElementById("status-dot").className = "pulse-dot online";
+          document.getElementById("status-text").textContent = "Connected";
+        };
+
+        socket.onmessage = (e) => {
+          let text = e.data;
+          let sender = "AutoShield AI";
+          let bubbleType = "gpt";
+
+          if (text.startsWith("Agent: ")) {
+            sender = "Human Agent";
+            text = text.substring(7);
+            bubbleType = "agent";
+          } else if (text.startsWith("GPT: ")) {
+            sender = "AutoShield AI";
+            bubbleType = "gpt";
+          } else if (text.includes("offline")) {
+            bubbleType = "system";
+            sender = "System Warning";
+          }
+
+          logMessage(sender, text, bubbleType);
+        };
+
+        socket.onclose = () => {
+          logMessage("System", "Chat session closed.", "system");
+          document.getElementById("status-dot").className = "pulse-dot offline";
+          document.getElementById("status-text").textContent = "Disconnected";
+        };
+
+        socket.onerror = (err) => {
+          logMessage("System", "WebSocket error encountered.", "system");
+        };
+
+      } catch (err) {
+        alert("Failed to submit problem to backend server. Make sure uvicorn backend is running at " + getApiHost());
+      }
+    }
+
+    async function switchToHumanAgent() {
+      if (!confirm("Would you like to transfer your session from AutoShield AI to a live Human Support Agent?")) return;
+
+      try {
+        await fetch(`${getApiHost()}/force_agent`, { method: "POST" });
+
+        if (socket) {
+          socket.close();
+        }
+
+        const wsBase = getWsHost();
+        socket = new WebSocket(`${wsBase}/ws/customer`);
+
+        const triageBanner = document.getElementById("triage-banner");
+        const triageIcon = document.getElementById("triage-icon");
+        const triageTitle = document.getElementById("triage-title");
+        const triageDesc = document.getElementById("triage-desc");
+        const modeLabel = document.getElementById("chat-mode-label");
+        const switchAgentBtn = document.getElementById("switch-agent-btn");
+
+        triageBanner.className = "triage-banner agent";
+        triageIcon.textContent = "👨‍💻";
+        triageTitle.textContent = "Escalated to Human Agent";
+        triageDesc.textContent = "Connecting you directly with an online human support specialist.";
+        modeLabel.textContent = "Connecting to Human Agent...";
+        if (switchAgentBtn) switchAgentBtn.classList.add("hidden");
+
+        socket.onopen = () => {
+          logMessage("System", "Escalated to Human Support Agent channel. Waiting for agent connection...", "system");
+          document.getElementById("status-dot").className = "pulse-dot online";
+          document.getElementById("status-text").textContent = "Agent Queue Joined";
+        };
+
+        socket.onmessage = (e) => {
+          let text = e.data;
+          let sender = "Human Agent";
+          let bubbleType = "agent";
+
+          if (text.startsWith("Agent: ")) {
+            text = text.substring(7);
+          } else if (text.includes("offline")) {
+            bubbleType = "system";
+            sender = "System Warning";
+          }
+
+          logMessage(sender, text, bubbleType);
+        };
+
+      } catch (err) {
+        alert("Failed to switch to human agent. Make sure backend is running.");
+      }
+    }
+
+    function sendMessage() {
+      const input = document.getElementById("message-input");
+      const msg = input.value.trim();
+
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        alert("Chat connection is not active. Please submit problem first.");
+        return;
+      }
+
+      if (!msg) return;
+
+      socket.send(msg);
+      logMessage("You", msg, "user");
+      input.value = "";
+    }
+
+    function endChat() {
+      if (socket) socket.close();
+      document.getElementById("feedback-modal").classList.add("active");
+      document.getElementById("step2-indicator").classList.remove("active");
+      document.getElementById("step2-indicator").classList.add("completed");
+      document.getElementById("step3-indicator").classList.add("active");
+      setRating(5);
+    }
+
+    function setRating(val) {
+      selectedRating = val;
+      const stars = document.querySelectorAll(".star-btn");
+      stars.forEach((btn, idx) => {
+        if (idx < val) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+    }
+
+    async function submitFeedback() {
+      try {
+        await fetch(`${getApiHost()}/customer_feedback`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            OVERALL_STAR: selectedRating,
+            PROBLEM: customerProblem
+          })
+        });
+
+        alert("Thank you! Your feedback has been recorded.");
+        window.location.reload();
+      } catch (err) {
+        alert("Failed to submit feedback. Check backend server.");
+      }
+    }
+  </script>
 </body>
 </html>

@@ -22,6 +22,13 @@ app.add_middleware(
 )
 
 
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+import os
+
+if os.path.exists("static"):
+    app.mount("/static", StaticFiles(directory="static"), name="static")
+
 DATABASE = './data/data.db'
 CHAT_MODE = None
 AGENT_STATUS = False
@@ -32,8 +39,19 @@ curr = conn.cursor()
 PROBLEM_ASKED = None
 
 @app.get('/')
-def welcome ():
+def welcome():
+    if os.path.exists('index.html'):
+        return FileResponse('index.html')
     return ({'message': 'Backend is Working'})
+
+@app.get('/customer')
+def customer_page():
+    return FileResponse('customer.html')
+
+@app.get('/agent')
+def agent_page():
+    return FileResponse('agent.html')
+
 
 @app.post('/customer_problem')
 def response_input(response: customer_input_response):
@@ -205,6 +223,12 @@ async def gpt_ws(websocket: WebSocket):
     print("GPT WebSocket connected")
 
     try:
+        if CHAT_MODE == "GPT" and PROBLEM_ASKED:
+            initial_reply = initialize_gpt_env(PROBLEM_ASKED)
+            if isinstance(initial_reply, dict):
+                initial_reply = initial_reply.get("message") or str(initial_reply)
+            await websocket.send_text(f"GPT: {initial_reply}")
+
         while True:
             message = await websocket.receive_text()
 
@@ -216,14 +240,13 @@ async def gpt_ws(websocket: WebSocket):
 
             reply = gpt_chat_response(message)
 
-            # ---- FIX ----
             if isinstance(reply, dict):
                 reply = reply.get("message") or reply.get("response") or str(reply)
             elif not isinstance(reply, str):
                 reply = str(reply)
-            # --------------
 
             await websocket.send_text(reply)
 
     except WebSocketDisconnect:
         print("GPT WebSocket disconnected")
+

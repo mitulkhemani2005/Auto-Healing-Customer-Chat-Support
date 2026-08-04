@@ -4,3 +4,7 @@ results
 distilbert_mobile_support
 gpt_mobile_support
 trained_BERT_model
+__pycache__/
+*.pyc
+*.db
+data/*.db
