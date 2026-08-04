@@ -18,9 +18,12 @@
         <div class="brand-subtitle">Autonomous Customer Service Hub</div>
       </div>
     </a>
-    <div class="status-badge" id="system-status">
-      <span class="pulse-dot online" id="status-dot"></span>
-      <span id="status-text">Backend Active</span>
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <button onclick="setBackendHost()" class="btn btn-secondary btn-sm" title="Configure AWS EC2 Backend URL">⚙️ Server URL</button>
+      <div class="status-badge" id="system-status">
+        <span class="pulse-dot online" id="status-dot"></span>
+        <span id="status-text">Backend Active</span>
+      </div>
     </div>
   </header>
 
@@ -125,10 +128,28 @@
 
   <script>
     function getApiHost() {
-      if (window.location.protocol.startsWith('http')) {
+      const saved = localStorage.getItem("AUTOSHIELD_BACKEND_URL");
+      if (saved && saved.trim()) {
+        return saved.trim().replace(/\/$/, "");
+      }
+      if (window.location.protocol.startsWith('http') && !window.location.hostname.includes('vercel.app')) {
         return window.location.origin;
       }
       return "http://localhost:8000";
+    }
+
+    function setBackendHost() {
+      const current = getApiHost();
+      const input = prompt("Enter your AWS EC2 Backend Server URL (e.g. http://54.210.12.34 or http://54.210.12.34:8000):", current);
+      if (input !== null) {
+        if (input.trim()) {
+          localStorage.setItem("AUTOSHIELD_BACKEND_URL", input.trim());
+        } else {
+          localStorage.removeItem("AUTOSHIELD_BACKEND_URL");
+        }
+        alert("Backend URL configured to: " + getApiHost());
+        window.location.reload();
+      }
     }
 
     async function checkBackend() {

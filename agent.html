@@ -18,8 +18,9 @@
         <div class="brand-subtitle">Escalation & Knowledge Management</div>
       </div>
     </a>
-    <div style="display: flex; align-items: center; gap: 1rem;">
-      <a href="/customer" class="btn btn-secondary btn-sm" style="text-decoration: none;">👤 Customer View</a>
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <button onclick="setBackendHost()" class="btn btn-secondary btn-sm" title="Configure AWS EC2 Backend URL">⚙️ Server URL</button>
+      <a href="customer.html" class="btn btn-secondary btn-sm" style="text-decoration: none;">👤 Customer View</a>
       <div class="status-badge" id="agent-status-badge">
         <span class="pulse-dot offline" id="agent-status-dot"></span>
         <span id="agent-status-text">Offline</span>
@@ -133,18 +134,38 @@
     let isOnline = false;
 
     function getApiHost() {
-      if (window.location.protocol.startsWith('http')) {
+      const saved = localStorage.getItem("AUTOSHIELD_BACKEND_URL");
+      if (saved && saved.trim()) {
+        return saved.trim().replace(/\/$/, "");
+      }
+      if (window.location.protocol.startsWith('http') && !window.location.hostname.includes('vercel.app')) {
         return window.location.origin;
       }
       return "http://localhost:8000";
     }
 
     function getWsHost() {
-      if (window.location.protocol.startsWith('http')) {
-        const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        return `${wsProto}//${window.location.host}`;
+      const apiHost = getApiHost();
+      if (apiHost.startsWith('https://')) {
+        return apiHost.replace('https://', 'wss://');
+      } else if (apiHost.startsWith('http://')) {
+        return apiHost.replace('http://', 'ws://');
       }
       return "ws://localhost:8000";
+    }
+
+    function setBackendHost() {
+      const current = getApiHost();
+      const input = prompt("Enter your AWS EC2 Backend Server URL (e.g. http://54.210.12.34 or http://54.210.12.34:8000):", current);
+      if (input !== null) {
+        if (input.trim()) {
+          localStorage.setItem("AUTOSHIELD_BACKEND_URL", input.trim());
+        } else {
+          localStorage.removeItem("AUTOSHIELD_BACKEND_URL");
+        }
+        alert("Backend URL configured to: " + getApiHost());
+        window.location.reload();
+      }
     }
 
     function logAgentMessage(sender, text, type = 'system') {

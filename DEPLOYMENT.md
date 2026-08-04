@@ -1,78 +1,54 @@
-# AWS EC2 Free Tier Deployment Guide
+# AWS EC2 Backend + Vercel Frontend Deployment Guide
 
-Deploy the **Auto-Healing Customer Support Service** (FastAPI + WebSockets + Groq AI + SQLite) to **AWS EC2 Free Tier** (`t2.micro` or `t3.micro`).
-
----
-
-## 📋 Prerequisites
-1. An **AWS Account** (Free Tier gives 750 hours/month of `t2.micro`/`t3.micro`).
-2. GitHub repository containing your project code.
+Deploy your **FastAPI Backend + WebSockets** on **AWS EC2 Free Tier** and your **Frontend Portal** on **Vercel** (100% Free).
 
 ---
 
-## 🚀 Step 1: Launch EC2 Instance on AWS
+## Part A: Deploy Backend on AWS EC2 Free Tier
 
-1. Log into **AWS Management Console** -> Go to **EC2** -> Click **Launch Instance**.
-2. **Name**: `autoshield-support-server`
-3. **AMI (OS)**: Select `Ubuntu 24.04 LTS` (Free Tier Eligible).
-4. **Instance Type**: Select `t2.micro` (or `t3.micro`).
-5. **Key Pair**: Select or create a key pair (e.g. `autoshield-key.pem`) and download it.
+Follow Steps 1–5 below to set up your FastAPI backend on AWS EC2.
+
+### Step 1: Launch EC2 Instance on AWS
+1. Log into **AWS Console** -> Go to **EC2** -> Click **Launch Instance**.
+2. **Name**: `autoshield-backend`
+3. **OS**: `Ubuntu 24.04 LTS` (Free Tier Eligible)
+4. **Instance Type**: `t2.micro` or `t3.micro`
+5. **Key Pair**: Download key pair `.pem` file.
 6. **Network Settings (Security Group)**:
-   - Check ✅ **Allow SSH traffic from anywhere** (Port 22)
-   - Check ✅ **Allow HTTP traffic from the internet** (Port 80)
-   - Check ✅ **Allow HTTPS traffic from the internet** (Port 443)
-   - Add Custom TCP Rule: **Port 8000** (Anywhere `0.0.0.0/0`)
-7. Click **Launch Instance**.
+   - Allow SSH (Port 22)
+   - Allow HTTP (Port 80)
+   - Allow Custom TCP: **Port 8000** (Anywhere `0.0.0.0/0`)
+7. Launch Instance.
 
----
-
-## 💻 Step 2: Connect to EC2 & Install Dependencies
-
-Open your local terminal and SSH into your EC2 instance:
+### Step 2: SSH into EC2 & Install Dependencies
 ```bash
 ssh -i "autoshield-key.pem" ubuntu@<YOUR_EC2_PUBLIC_IP>
 ```
-
-Once connected, update packages and install Python & Nginx:
 ```bash
 sudo apt update && sudo apt upgrade -y
 sudo apt install python3-pip python3-venv git nginx -y
 ```
 
----
-
-## 📁 Step 3: Clone Code & Setup Virtual Environment
-
+### Step 3: Clone Code & Setup Environment
 ```bash
-# 1. Clone repository
 git clone https://github.com/<YOUR_USERNAME>/Auto_Healing_Customer_Support_Service.git
 cd Auto_Healing_Customer_Support_Service
 
-# 2. Create Python virtual environment
 python3 -m venv venv
 source venv/bin/activate
-
-# 3. Install requirements & Groq SDK
 pip install -r requirements.txt
 pip install groq uvicorn gunicorn
 
-# 4. Create .env file for GROQ_API_KEY
 cat <<EOT > .env
 GROQ_API_KEY=your_groq_api_key_here
 EOT
 ```
 
----
-
-## ⚙️ Step 4: Configure Background Service (Systemd)
-
-Create a systemd service so FastAPI runs 24/7 in the background and restarts automatically if the server reboots:
-
+### Step 4: Setup Systemd Background Service
 ```bash
 sudo nano /etc/systemd/system/autoshield.service
 ```
-
-Paste the following configuration:
+Paste:
 ```ini
 [Unit]
 Description=AutoShield FastAPI Customer Support Engine
@@ -87,32 +63,18 @@ Restart=always
 [Install]
 WantedBy=multi-user.target
 ```
-
-Save and exit (`Ctrl+O`, `Enter`, `Ctrl+X`).
-
-Start and enable the service:
+Enable service:
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl start autoshield
 sudo systemctl enable autoshield
 ```
 
-Verify service status:
-```bash
-sudo systemctl status autoshield
-```
-
----
-
-## 🌐 Step 5: Configure Nginx Reverse Proxy with WebSocket Support
-
-Configure Nginx to route Port 80 (HTTP) to FastAPI Port 8000 and handle WebSockets:
-
+### Step 5: Configure Nginx (Reverse Proxy & WebSockets)
 ```bash
 sudo nano /etc/nginx/sites-available/default
 ```
-
-Replace the file content with:
+Paste:
 ```nginx
 server {
     listen 80;
@@ -129,8 +91,7 @@ server {
     }
 }
 ```
-
-Test & restart Nginx:
+Restart Nginx:
 ```bash
 sudo nginx -t
 sudo systemctl restart nginx
@@ -138,22 +99,19 @@ sudo systemctl restart nginx
 
 ---
 
-## 🎉 Step 6: Test Your Live App!
+## Part B: Deploy Frontend on Vercel (100% Free)
 
-Open your browser and navigate to:
-```text
-http://<YOUR_EC2_PUBLIC_IP>/
-```
+1. **Push your code to GitHub** (make sure `vercel.json` is in the root directory).
+2. Go to **[Vercel.com](https://vercel.com/)** and log in with your GitHub account.
+3. Click **Add New** -> **Project**.
+4. Select your **`Auto_Healing_Customer_Support_Service`** GitHub repository.
+5. Keep **Framework Preset** as `Other` (or `HTML/CSS`).
+6. Click **Deploy**.
+7. Once deployed, open your live Vercel URL (e.g. `https://auto-healing-support.vercel.app/`).
+8. Click **`⚙️ Server URL`** in the header bar of your Vercel app and paste your AWS EC2 backend address:
+   ```text
+   http://<YOUR_EC2_PUBLIC_IP>
+   ```
+   *(e.g., `http://54.210.12.34`)*
 
-- **Customer Chat Portal**: `http://<YOUR_EC2_PUBLIC_IP>/customer`
-- **Agent Control Room**: `http://<YOUR_EC2_PUBLIC_IP>/agent`
-
----
-
-## 💡 Optional: Free SSL Certificate (HTTPS)
-
-If you have a free domain name (e.g. from DuckDNS or Cloudflare):
-```bash
-sudo apt install certbot python3-certbot-nginx -y
-sudo certbot --nginx -d yourdomain.com
-```
+Your Vercel frontend will now seamlessly talk to your AWS EC2 backend via REST & WebSockets! 🚀
